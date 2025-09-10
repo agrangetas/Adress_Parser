@@ -1,0 +1,52 @@
+# Dockerfile.api
+FROM python:3.10-slim
+
+# Installer les dépendances système
+RUN apt-get update && apt-get install -y \
+    curl \
+    git \
+    autoconf \
+    automake \
+    libtool \
+    pkg-config \
+    build-essential \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Cloner et installer libpostal
+RUN git clone https://github.com/openvenues/libpostal /opt/libpostal && \
+    cd /opt/libpostal && \
+    ./bootstrap.sh && \
+    ./configure --datadir=/opt/libpostal_data && \
+    make -j$(nproc) && \
+    make install && \
+    make install-data 
+# Définir la variable d'environnement pour libpostal
+ENV LIBPOSTAL_DATA_DIR=/opt/libpostal_data
+
+# Ajouter libpostal au chemin des bibliothèques partagées
+ENV LD_LIBRARY_PATH=/usr/local/lib:$LD_LIBRARY_PATH
+
+# Recréer les liens symboliques pour les fichiers nécessaires
+RUN ln -s /opt/libpostal_data/libpostal/address_expansions /opt/libpostal_data/address_expansions && \
+    ln -s /opt/libpostal_data/libpostal/address_parser /opt/libpostal_data/address_parser && \
+    ln -s /opt/libpostal_data/libpostal/language_classifier /opt/libpostal_data/language_classifier && \
+    ln -s /opt/libpostal_data/libpostal/numex /opt/libpostal_data/numex && \
+    ln -s /opt/libpostal_data/libpostal/transliteration /opt/libpostal_data/transliteration
+
+
+# Installer FastAPI, Uvicorn et postal
+RUN pip install --upgrade pip setuptools wheel \
+    && pip install postal fastapi uvicorn
+
+# Créer le dossier de travail
+WORKDIR /app
+
+# Copier le code de l'API dans le conteneur
+COPY api /app
+
+# Exposer le port de l'API
+EXPOSE 8000
+
+# Commande pour lancer FastAPI
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

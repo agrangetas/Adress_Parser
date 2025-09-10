@@ -1,0 +1,17 @@
+# Dockerfile.jupyter
+FROM python:3.10-slim
+
+# Installer JupyterLab et requests
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    && pip install --upgrade pip setuptools wheel \
+    && pip install jupyterlab requests
+
+# Créer dossier de travail
+WORKDIR /app
+
+# Exposer JupyterLab
+EXPOSE 8888
+
+# Commande pour lancer JupyterLab
+CMD ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--allow-root", "--NotebookApp.token=''", "--NotebookApp.password=''"]

@@ -1,0 +1,31 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: postal-api
+    ports:
+      - "8002:8000"
+    volumes:
+      - libpostal_data:/opt/libpostal_data  # Montage du volume pour les données de libpostal
+    networks:
+      - ms-net
+  
+  jupyter:
+    build:
+      context: .
+      dockerfile: Dockerfile.jupyter
+    container_name: postal-jupyter
+    ports:
+      - "8882:8888"
+    depends_on:
+      - api
+    networks:
+      - ms-net
+
+volumes:
+  libpostal_data:  # Déclaration du volume nommé pour persister les données
+
+networks:
+  ms-net:
+    external: true
